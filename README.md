@@ -1,5 +1,10 @@
 # Fishr: Fishing Battles
 
+[![Build](https://github.com/Dschonas04/fishr/actions/workflows/build.yml/badge.svg)](https://github.com/Dschonas04/fishr/actions/workflows/build.yml)
+[![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62b47a)](https://www.minecraft.net)
+[![Fabric](https://img.shields.io/badge/Loader-Fabric-dbd0b4)](https://fabricmc.net)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+
 Fabric-Mod für **Minecraft Java 26.3**: ein Angelspiel mit echtem Drill, aber einfacher Bedienung, **R** holt ein, **F** gibt Schnur, 64 Fischarten mit eigenen Lebensräumen (auch in Höhlen, in Lava und im End), Angelkisten, drei Ruten, drei Rollen, einer Schnur, drei Ködern und vier Bossfischen.
 
 **Stand: 1.1.0.** Die vollständige Anforderungsliste steht in [docs/ANFORDERUNGEN.md](docs/ANFORDERUNGEN.md), der Umsetzungsplan in [docs/ROADMAP.md](docs/ROADMAP.md). Deutsch und Englisch sind enthalten.
