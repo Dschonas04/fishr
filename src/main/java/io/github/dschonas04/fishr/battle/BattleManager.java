@@ -13,11 +13,13 @@ import io.github.dschonas04.fishr.fish.BiteTarget;
 import io.github.dschonas04.fishr.fish.FishCatch;
 import io.github.dschonas04.fishr.fish.FishSpecies;
 import io.github.dschonas04.fishr.fish.FishSpecimen;
+import io.github.dschonas04.fishr.fish.FishVariant;
 import io.github.dschonas04.fishr.fish.FishrFishEntity;
 import io.github.dschonas04.fishr.fish.FishrFishRegistry;
 import io.github.dschonas04.fishr.fish.Habitat;
 import io.github.dschonas04.fishr.item.BaitType;
 import io.github.dschonas04.fishr.item.BattleEquipment;
+import io.github.dschonas04.fishr.item.FishingCrate;
 import io.github.dschonas04.fishr.item.FishingTools;
 import io.github.dschonas04.fishr.item.FishrItems;
 import io.github.dschonas04.fishr.item.FishrRodItem;
@@ -105,15 +107,11 @@ public final class BattleManager {
         if (player.getItemInHand(hand) != rod) return false;
         // Köder im Köderplatz der Rute geht vor; Köder in der anderen Hand funktioniert weiterhin.
         ItemStack loaded = FishrRodItem.bait(rod);
-        ItemStack other =
-                player.getItemInHand(
-                        hand == InteractionHand.MAIN_HAND
-                                ? InteractionHand.OFF_HAND
-                                : InteractionHand.MAIN_HAND);
+        ItemStack second = player.getItemInHand(other(hand));
         ItemStack bait =
                 !loaded.isEmpty()
                         ? loaded
-                        : BattleEquipment.isBait(other) ? other : ItemStack.EMPTY;
+                        : BattleEquipment.isBait(second) ? second : ItemStack.EMPTY;
         BaitType baitType = FishrItems.bait(bait);
         ServerLevel level = (ServerLevel) player.level();
         Random random = new Random(player.getRandom().nextLong());
@@ -126,12 +124,12 @@ public final class BattleManager {
         if (liveFish == null
                 && boss == null
                 && random.nextDouble()
-                        < io.github.dschonas04.fishr.item.FishingCrate.CHANCE
+                        < FishingCrate.CHANCE
                                 * (1 + 0.5 * BattleEquipment.luck(player, rod))) {
             // Kein Fisch, sondern eine Kiste: Sie kommt ohne Drill hoch.
             player.spawnAtLocation(
                     level,
-                    io.github.dschonas04.fishr.item.FishingCrate.create(
+                    FishingCrate.create(
                             Habitat.at(level, hook.blockPosition())));
             level.playSound(
                     null,
@@ -163,12 +161,7 @@ public final class BattleManager {
                         sinceBite, fighter.strikeIdeal(), BattleEquipment.sensitivity(rod));
         if (!loaded.isEmpty()) consumeBait(player, rod);
         else if (!bait.isEmpty() && !player.hasInfiniteMaterials()) {
-            ItemStack used = FishrRodItem.use(bait);
-            player.setItemInHand(
-                    hand == InteractionHand.MAIN_HAND
-                            ? InteractionHand.OFF_HAND
-                            : InteractionHand.MAIN_HAND,
-                    used);
+            player.setItemInHand(other(hand), FishrRodItem.use(bait));
         }
         Session session =
                 begin(
@@ -190,13 +183,7 @@ public final class BattleManager {
             liveFish.setNoAi(true);
             session.dummy = liveFish;
         }
-        if (boss != null) {
-            player.sendSystemMessage(
-                    Component.translatable(
-                                    "message.fishr.boss_hooked",
-                                    Component.translatable(boss.translationKey()))
-                            .withStyle(ChatFormatting.GOLD));
-        }
+        if (boss != null) announce(player, boss);
         send(session);
         return true;
     }
@@ -239,7 +226,7 @@ public final class BattleManager {
         BaitType baitType = FishrItems.bait(bait);
         double bias = (baitType == null ? 0 : baitType.sizeBias()) - (1 - pressure) * 0.6;
         return species.roll(random, bias)
-                .withVariant(io.github.dschonas04.fishr.fish.FishVariant.at(level, pos, random));
+                .withVariant(FishVariant.at(level, pos, random));
     }
 
     /**
@@ -320,13 +307,7 @@ public final class BattleManager {
                         target,
                         random);
         spawnDummy(session);
-        if (boss != null) {
-            player.sendSystemMessage(
-                    Component.translatable(
-                                    "message.fishr.boss_hooked",
-                                    Component.translatable(boss.translationKey()))
-                            .withStyle(ChatFormatting.GOLD));
-        }
+        if (boss != null) announce(player, boss);
         send(session);
         return true;
     }
@@ -383,11 +364,7 @@ public final class BattleManager {
                             session.battle.landableTicks(),
                             Landing.window(type.lengthCm(), fish.lengthCm()));
             landed = session.battle.land(Landing.chance(aligned, session.battle.stamina(), boss));
-            InteractionHand netHand =
-                    session.hand == InteractionHand.MAIN_HAND
-                            ? InteractionHand.OFF_HAND
-                            : InteractionHand.MAIN_HAND;
-            net.hurtAndBreak(1, player, netHand);
+            net.hurtAndBreak(1, player, other(session.hand));
             player.level()
                     .playSound(
                             null,
@@ -427,11 +404,22 @@ public final class BattleManager {
     /** Fische bis zu diesem Gewicht lassen sich mit der Hand herausheben. */
     public static final double HAND_LIMIT_KG = 2;
 
+    private static InteractionHand other(InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND
+                ? InteractionHand.OFF_HAND
+                : InteractionHand.MAIN_HAND;
+    }
+
+    private static void announce(ServerPlayer player, Boss boss) {
+        player.sendSystemMessage(
+                Component.translatable(
+                                "message.fishr.boss_hooked",
+                                Component.translatable(boss.translationKey()))
+                        .withStyle(ChatFormatting.GOLD));
+    }
+
     private static ItemStack netOf(Session session) {
-        return session.player.getItemInHand(
-                session.hand == InteractionHand.MAIN_HAND
-                        ? InteractionHand.OFF_HAND
-                        : InteractionHand.MAIN_HAND);
+        return session.player.getItemInHand(other(session.hand));
     }
 
     /** Halbe Breite der Kescheröffnung für die Anzeige, -1 ohne passenden Kescher. */

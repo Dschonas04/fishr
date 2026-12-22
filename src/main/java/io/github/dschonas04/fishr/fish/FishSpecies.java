@@ -1189,15 +1189,6 @@ public enum FishSpecies {
         };
     }
 
-    /** Scheue Fische bemerken ein sichtbares Vorfach und einen großen Haken. */
-    public boolean shy() {
-        return diet() == Diet.SALMONID
-                || this == CARP
-                || this == TENCH
-                || this == GRAYLING
-                || this == SEA_BASS;
-    }
-
     private boolean jumper() {
         return switch (this) {
             case RIVER_TROUT,
